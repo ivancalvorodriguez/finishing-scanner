@@ -1,0 +1,36 @@
+{
+  "match_info": {
+    "id": "90001",
+    "h": "9001",
+    "a": "9002",
+    "team_h": "Atlético Inventado",
+    "team_a": "Deportivo Ficticio",
+    "date": "2026-11-21 16:15:00",
+    "season": "2026",
+    "h_goals": "3",
+    "a_goals": "0"
+  },
+  "rosters": {
+    "h": {
+      "5001": {"id": "5001", "player_id": "1001", "player": "Delantero Uno", "team_id": "9001", "position": "FW", "time": "90", "h_a": "h"},
+      "5002": {"id": "5002", "player_id": "1002", "player": "Extremo Dos", "team_id": "9001", "position": "AMR", "time": "78", "h_a": "h"},
+      "5003": {"id": "5003", "player_id": "1003", "player": "Suplente Cinco", "team_id": "9001", "position": "Sub", "time": "12", "h_a": "h"}
+    },
+    "a": {
+      "5004": {"id": "5004", "player_id": "2001", "player": "Defensa Tres", "team_id": "9002", "position": "DC", "time": "90", "h_a": "a"},
+      "5005": {"id": "5005", "player_id": "2002", "player": "Delantero Cuatro", "team_id": "9002", "position": "FW", "time": "90", "h_a": "a"}
+    }
+  },
+  "shots": {
+    "h": [
+      {"id": "700001", "minute": "12", "result": "Goal", "X": "0.885", "Y": "0.5", "xG": "0.76", "player": "Delantero Uno", "h_a": "h", "player_id": "1001", "situation": "Penalty", "season": "2026", "shotType": "RightFoot", "match_id": "90001", "h_team": "Atlético Inventado", "a_team": "Deportivo Ficticio", "h_goals": "3", "a_goals": "0", "date": "2026-11-21 16:15:00", "player_assisted": null, "lastAction": "Standard"},
+      {"id": "700002", "minute": "30", "result": "SavedShot", "X": "0.93", "Y": "0.52", "xG": "0.12", "player": "Delantero Uno", "h_a": "h", "player_id": "1001", "situation": "OpenPlay", "season": "2026", "shotType": "Head", "match_id": "90001", "h_team": "Atlético Inventado", "a_team": "Deportivo Ficticio", "h_goals": "3", "a_goals": "0", "date": "2026-11-21 16:15:00", "player_assisted": "Extremo Dos", "lastAction": "Cross"},
+      {"id": "700003", "minute": "55", "result": "Goal", "X": "0.88", "Y": "0.45", "xG": "0.35", "player": "Delantero Uno", "h_a": "h", "player_id": "1001", "situation": "OpenPlay", "season": "2026", "shotType": "LeftFoot", "match_id": "90001", "h_team": "Atlético Inventado", "a_team": "Deportivo Ficticio", "h_goals": "3", "a_goals": "0", "date": "2026-11-21 16:15:00", "player_assisted": "Extremo Dos", "lastAction": "Throughball"},
+      {"id": "700004", "minute": "70", "result": "MissedShot", "X": "0.75", "Y": "0.3", "xG": "0.03", "player": "Extremo Dos", "h_a": "h", "player_id": "1002", "situation": "OpenPlay", "season": "2026", "shotType": "RightFoot", "match_id": "90001", "h_team": "Atlético Inventado", "a_team": "Deportivo Ficticio", "h_goals": "3", "a_goals": "0", "date": "2026-11-21 16:15:00", "player_assisted": null, "lastAction": "Pass"}
+    ],
+    "a": [
+      {"id": "700005", "minute": "80", "result": "OwnGoal", "X": "0.97", "Y": "0.48", "xG": "0.02", "player": "Defensa Tres", "h_a": "a", "player_id": "2001", "situation": "OpenPlay", "season": "2026", "shotType": "RightFoot", "match_id": "90001", "h_team": "Atlético Inventado", "a_team": "Deportivo Ficticio", "h_goals": "3", "a_goals": "0", "date": "2026-11-21 16:15:00", "player_assisted": null, "lastAction": "None"},
+      {"id": "700006", "minute": "85", "result": "BlockedShot", "X": "0.95", "Y": "0.5", "xG": "0.08", "player": "Delantero Cuatro", "h_a": "a", "player_id": "2002", "situation": "FromCorner", "season": "2026", "shotType": "Head", "match_id": "90001", "h_team": "Atlético Inventado", "a_team": "Deportivo Ficticio", "h_goals": "3", "a_goals": "0", "date": "2026-11-21 16:15:00", "player_assisted": null, "lastAction": "Aerial"}
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+# Delanteros con club en las cinco grandes ligas, con su fecha de nacimiento.
+#
+# Para lanzar A MANO en https://query.wikidata.org (el robots.txt de Wikidata cierra
+# /sparql a los robots: nada de lanzarla desde un script). Datos CC0.
+#
+# Sirve para decidir el 30 nov 2026 si la edad del escáner puede salir de Wikidata:
+# cuántos delanteros salen y a cuántos les falta la fecha.
+#
+# SI DA "upstream request timeout" (el límite es de 60 s): deja una sola liga en
+# VALUES, lánzala cinco veces y descarga cada resultado por separado.
+#   Q9448 Premier League · Q324867 LaLiga · Q82595 Bundesliga
+#   Q15804 Serie A · Q13394 Ligue 1
+#
+# El orden importa: `optimizer "None"` obliga a seguirlo tal cual está escrito.
+# Primero los clubes de las cinco ligas (unos cien), luego sus pertenencias abiertas
+# y solo al final la posición. La versión del 26/11 dejaba elegir al motor y daba
+# timeout.
+#
+# Limitaciones: "club en la liga" es la liga que Wikidata tiene apuntada para el club
+# (P118), que puede ir atrasada con ascensos y descensos o tener varias; "con club"
+# es una pertenencia sin fecha de fin (P582), que depende de que alguien la haya
+# cerrado al irse el jugador.
+
+SELECT DISTINCT ?jugador ?jugadorLabel ?nacimiento ?club ?clubLabel ?liga WHERE {
+  hint:Query hint:optimizer "None" .
+  VALUES ?liga { wd:Q9448 wd:Q324867 wd:Q82595 wd:Q15804 wd:Q13394 }
+  ?club wdt:P118 ?liga .
+  ?pertenencia ps:P54 ?club .
+  ?jugador p:P54 ?pertenencia .
+  FILTER NOT EXISTS { ?pertenencia pq:P582 ?fin . }
+  ?jugador wdt:P413 ?posicion .
+  ?posicion wdt:P279* wd:Q280658 .
+  OPTIONAL { ?jugador wdt:P569 ?nacimiento . }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+}

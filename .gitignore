@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+
+# La caché de descargas vive fuera del repo (ESCANER_CACHE). Por si acaso:
+# nada descargado de una fuente entra en un repo público.
+cache/
+*.json.gz
