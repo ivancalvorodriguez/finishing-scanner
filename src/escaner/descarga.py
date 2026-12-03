@@ -77,7 +77,33 @@ _REEP = Politica(
     ),
 )
 
+_GITHUB = Politica(
+    permitida=False,
+    motivo=(
+        "Los datos abiertos de StatsBomb (github.com/hudl/open-data, antes "
+        "statsbomb/open-data; rama master; el README no pide registro y pide citar "
+        "StatsBomb con su logo) se bajan con un solo clon superficial y parcial de "
+        "git, a mano y fuera del repo, nunca fichero a fichero desde aquí. GitHub: "
+        "su robots.txt (User-agent: *) cierra /*/raw/, /*/archive/, */tarball/ y "
+        "*/zipball/, pero no el clon; sus Acceptable Use Policies prohíben la "
+        "«excessive automated bulk activity» (sección 4) y llaman scraping a sacar "
+        "información con un bot (sección 7), no a clonar con git. raw."
+        "githubusercontent.com no tiene robots.txt (404). license.xml de github.com "
+        "sin leer (406). Revisado el 03/12/2026. Por eso el descargador no pide "
+        "nada a GitHub: lo descargado entra en la caché desde el clon, con su SHA-256 "
+        "y el commit (escaner.statsbomb). Acuerdo de StatsBomb (LICENSE.pdf del "
+        "commit 4b73468, «last updated 8 September 2023», leído el 30/11 y "
+        "comprobado el 03/12/2026): uso para análisis e investigación; el dato no "
+        "se redistribuye (1.2.1), ni en el repo ni en fixtures; sin uso comercial "
+        "(1.2.2); lo publicado lleva su logo y «Data: Hudl Statsbomb» (1.4). Pide "
+        "registrarse (2.2), pero el formulario ya no existe (comprobado el "
+        "30/11/2026): se descarga sin él."
+    ),
+)
+
 POLITICAS: dict[str, Politica] = {
+    "github.com": _GITHUB,
+    "raw.githubusercontent.com": _GITHUB,
     "reep.football": _REEP,
     "data.reep.football": _REEP,
     "understat.com": _UNDERSTAT,

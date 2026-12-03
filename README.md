@@ -4,15 +4,16 @@
 
 ## Estado
 
-En construcción. **Understat, la fuente de los tiros, está caído desde el 3 nov 2026.** Lo que hay hoy no depende de él:
+En construcción. **Desde el 30 nov 2026, el escáner aprende de StatsBomb 2015/16 de las cinco ligas** (1.823 partidos, en la caché desde el 3 dic) y se aplica a tiros de partidos actuales apuntados a mano. Understat, la fuente prevista, está caído desde el 3 nov 2026 y entra si vuelve y sus condiciones lo permiten. Lo que hay hoy:
 
 - `migrations/0001_esquema.sql`: el esquema de destino en Postgres.
 - `src/escaner/cache.py`: la caché en bruto, que valida antes de guardar.
 - `src/escaner/descarga.py`: las descargas, que respetan las normas de cada fuente.
 - `src/escaner/ingesta.py`: un partido de Understat, de la caché a Postgres, tal cual.
 - `migrations/0002_radar.sql`: la vista `player_finishing`, el radar del finalizador sin penaltis.
+- `src/escaner/statsbomb.py`: StatsBomb 2015/16 de las cinco ligas, del clon de `git` a la caché (ver *StatsBomb 2015/16: de qué versión sale*).
 
-Todo probado contra un partido inventado (`tests/fixtures/understat/`), con la forma que Understat lleva años sirviendo. **La forma exacta de su API actual está sin comprobar**: cuando vuelva, se confirma con un partido real antes de cargar nada.
+La ingesta de Understat está probada contra un partido inventado (`tests/fixtures/understat/`), con la forma que Understat lleva años sirviendo. **La forma exacta de su API actual está sin comprobar**: cuando vuelva, se confirma con un partido real antes de cargar nada. La ingesta de StatsBomb (migración `0003`) y la tabla de procedencia de sus campos, más abajo, están por hacer.
 
 ## Cuatro reglas
 
@@ -68,6 +69,18 @@ La fecha de descarga de cualquier fila es `download.fetched_at`, por su `downloa
 | Sofascore | No | Su API rechaza a los clientes automáticos |
 | reep (v1) | Sí | Registro de ids entre proveedores, CC0. Da el id de Understat → Wikidata exacto para parte de los jugadores. No publica fechas de nacimiento |
 | Wikidata | No (solo a mano) | Licencia CC0, pero su robots.txt cierra `/sparql` y `/w/api.php` a los robots. Una consulta hecha a mano en su web sí vale |
+| StatsBomb open data (GitHub) | No (un clon de `git`, a mano) | Se baja una vez con un clon superficial y parcial, fuera del repo, nunca fichero a fichero. El dato no se redistribuye ni se usa con fines comerciales; lo publicado cita «Data: Hudl Statsbomb» con su logo |
+
+### StatsBomb 2015/16: de qué versión sale
+
+- **Repositorio:** <https://github.com/hudl/open-data> (antes `statsbomb/open-data`), rama `master`.
+- **Commit:** `4b73468fc5b0f1950f9f66fada70ad3a4f9327cb`, clonado el 3 dic 2026.
+- **Qué se baja:** `matches`, `events` y `lineups` de la temporada 2015/16 (`season_id` 27) de la Premier (2), LaLiga (11), Serie A (12), Bundesliga (9) y Ligue 1 (7).
+- **Completas o no** (contado el 3 dic 2026 en `matches/<liga>/27.json`): Premier 380 de 380, LaLiga 380 de 380, Serie A 380 de 380, **Ligue 1 377 de 380** y **Bundesliga 34 de 306**. En total, 1.551 partidos de 1.826. La Ligue 1 tiene 377 en todas las versiones del fichero (salvo una en que salió vacío, entre el 14 dic 2023 y el 9 ene 2024, issue #42). Faltan Troyes - Bordeaux, Saint-Étienne - PSG y Bastia - Gazélec Ajaccio; ninguna issue del repositorio lo explica. Los minutos salen de las mismas alineaciones, así que las tasas por 90 minutos no se sesgan: esos seis equipos tienen un partido menos de tiros y también de minutos. **La Bundesliga es un error del índice:** tuvo los 306 hasta que el export del 26 may 2026 (`b0bc9f22dd77c206ddedc1d742893b3bbe64baec`) dejó en `matches/9/27.json` solo los 34 del Bayer Leverkusen. Los `events` y `lineups` de los otros 272 siguen en este commit, y el índice completo está en `b878744c829ac326f4560fbab37e084b03abe44d` (18 ago 2023). Lo cuentan las issues #59 y #86 del repositorio; en la PR #81, que lo arregla, un colaborador del repositorio (`cddr`) lo reconoce como error suyo y la aprueba el 12 nov 2026, y dice que la temporada entera se publicó a propósito. Sigue sin fusionar a 3 dic 2026.
+- **Decidido el 3 dic 2026: entran las cinco ligas, 1.823 partidos.** La Bundesliga, con el índice de `b878744c` y los `events` y `lineups` del commit de arriba. La Ligue 1, con sus 377.
+- **Del clon a la caché:** `python -m escaner.statsbomb <carpeta del clon>`. Lee los bytes exactos de git, no los de la carpeta (con `core.autocrlf=true` cambian los saltos de línea), no pide nada a la red y no copia nada si falta un partido o un fichero. Claves: `statsbomb/<commit12>/matches|events|lineups/...`, con la URL permanente del fichero en ese commit.
+- **Licencia:** `LICENSE.pdf` de ese commit, SHA-256 `a5462e69aeb71a39268b760b110c5c2190a2e0cee3015ba976f66bd71f6c2bb4` (el mismo con `certutil` sobre el fichero y con `git cat-file`). Es el *StatsBomb Public Data User Agreement*, «last updated 8 September 2023»: no redistribuir (1.2.1), sin uso comercial (1.2.2), el logo en lo que se publique (1.4). Comprobado el 3 dic 2026.
+- **Sin registro:** la cláusula 2.2 del acuerdo pide registrarse, pero el formulario ya no existe (comprobado el 30 nov 2026) y el README del repositorio no lo pide.
 
 ## Tests
 
