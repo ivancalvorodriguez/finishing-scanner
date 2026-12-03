@@ -12,8 +12,10 @@ En construcción. **Desde el 30 nov 2026, el escáner aprende de StatsBomb 2015/
 - `src/escaner/ingesta.py`: un partido de Understat, de la caché a Postgres, tal cual.
 - `migrations/0002_radar.sql`: la vista `player_finishing`, el radar del finalizador sin penaltis.
 - `src/escaner/statsbomb.py`: StatsBomb 2015/16 de las cinco ligas, del clon de `git` a la caché (ver *StatsBomb 2015/16: de qué versión sale*).
+- `migrations/0003_statsbomb.sql`: el esquema `statsbomb`, con las vistas `player_season` (quién es delantero) y `model_shot` (lo que usa el modelo de xG).
+- `src/escaner/ingesta_statsbomb.py`: StatsBomb, de la caché a Postgres. **Cargados el 3 dic 2026 en la base local:** 1.823 partidos, 45.719 tiros (486 penaltis) y 50.579 apariciones.
 
-La ingesta de Understat está probada contra un partido inventado (`tests/fixtures/understat/`), con la forma que Understat lleva años sirviendo. **La forma exacta de su API actual está sin comprobar**: cuando vuelva, se confirma con un partido real antes de cargar nada. La ingesta de StatsBomb (migración `0003`) y la tabla de procedencia de sus campos, más abajo, están por hacer.
+La ingesta de Understat está probada contra un partido inventado (`tests/fixtures/understat/`), con la forma que Understat lleva años sirviendo. **La forma exacta de su API actual está sin comprobar**: cuando vuelva, se confirma con un partido real antes de cargar nada. La de StatsBomb, contra un partido inventado en su formato (`tests/fixtures/statsbomb/`), y después con los 1.823 partidos reales.
 
 ## Cuatro reglas
 
@@ -36,6 +38,20 @@ La ingesta de Understat está probada contra un partido inventado (`tests/fixtur
 
 Cada fila de datos apunta a `download` y no puede entrar sin ella.
 
+**StatsBomb, en su propio esquema (`statsbomb`)**, con sus ids y sus valores tal cual (`Left Foot`, `From Corner`, `Off T`...), sin mezclarlos con los de Understat. Comparte `source`, `download`, `league` (con `statsbomb_competition_id`) y `season`.
+
+| Tabla o vista | Una fila por | Notas |
+|---|---|---|
+| `statsbomb.team`, `statsbomb.player` | equipo, jugador | Con el id de StatsBomb |
+| `statsbomb.match` | partido | Con la duración real de cada parte (`Half End`) y tres procedencias: índice, `events` y `lineups` |
+| `statsbomb.appearance` | jugador y partido | Minutos de las posiciones de la alineación y si fue titular. El convocado que no juega no tiene fila |
+| `statsbomb.position_time` | jugador, partido y posición | Minutos en cada posición: de aquí sale quién es delantero |
+| `statsbomb.shot` | tiro | Solo lo que se puede apuntar desde la tele, más `statsbomb_xg`. `pass_category`, `is_penalty` e `is_goal`, calculadas |
+| `statsbomb.player_season` | jugador, liga y temporada | Minutos, minutos de delantero e `is_forward` |
+| `statsbomb.model_shot` | tiro sin penalti | Con `distance` y `angle` a la portería: lo que usa el modelo de xG |
+
+**Delantero (regla 2):** más de la mitad de sus minutos de la temporada en esa liga como `Center Forward`, `Left Center Forward`, `Right Center Forward` o `Secondary Striker` (segunda punta, que en la 2015/16 no aparece). Los extremos (`Left Wing`, `Right Wing`) y el mediapunta (`Center Attacking Midfield`) no cuentan, aunque marquen mucho. En la 2015/16 salen 352 delanteros: 59 en la Bundesliga, 62 en LaLiga, 76 en la Ligue 1, 74 en la Premier y 81 en la Serie A; con 900 minutos o más, 195.
+
 ## De dónde sale cada dato y qué le falta
 
 La fecha de descarga de cualquier fila es `download.fetched_at`, por su `download_id`.
@@ -50,6 +66,12 @@ La fecha de descarga de cualquier fila es `download.fetched_at`, por su `downloa
 | Tiro: `last_action` | Understat | Cómo llega el tiro. `soccerdata` lo tira, y sin él no hay métricas 6 y 7 del radar |
 | Minutos y posición por partido | Understat | Posición del partido (`FW`, `AMR`, `Sub`...), no la del jugador |
 | Equipos, partido, resultado | Understat | Hora del partido sin zona horaria |
+| StatsBomb: tiro, `x`, `y` | StatsBomb 2015/16 | Campo de 120 × 80 yardas, se ataca hacia x = 120. Tres tiros directos de córner están en x = 120,2 y 120,4, detrás de la línea: se dejan tal cual, y su `angle` sale un poco negativo |
+| StatsBomb: `body_part`, `shot_type`, `play_pattern`, `technique`, `outcome` | StatsBomb 2015/16 | Tal cual. Los penaltis salen de `shot_type = 'Penalty'` (486). Los goles en propia puerta no son tiros en StatsBomb (157, todos los goles sin tiro) |
+| StatsBomb: `first_time` | StatsBomb 2015/16 | StatsBomb solo escribe el verdadero: sin el campo, se guarda falso |
+| StatsBomb: `pass_category` | Del pase que da el tiro (`key_pass_id`) | `Cut Back`, `Through Ball`, `Cross`, `Other` o `None` (sin pase: rechace, regate...). Si el pase lleva varias marcas, gana el pase atrás (578 van marcados también como centro), después el pase al hueco y después el centro |
+| StatsBomb: `statsbomb_xg` | StatsBomb 2015/16 | Su modelo, con *freeze frames*. Solo para comparar: no es comparable con el de Understat, y el modelo del escáner no puede usar lo que él usa |
+| StatsBomb: minutos | De las posiciones de `lineups` | Cada tramo, de su entrada a su salida, o al final del partido si no tiene salida; las partes duran lo que dice su `Half End`. Los tramos no se solapan: algún cambio en el añadido de la primera parte viene etiquetado como de la segunda. **En 38 de 3.646 equipo-partido hay más de 11 jugadores a la vez** por errores de la alineación (un `Player On` y un cambio a la vez, y los dos siguen): 1.549 minutos de más, el 0,04 % del total. Se dejan, sin corregir a mano |
 | Fecha de nacimiento | Wikidata (consulta a mano), cruzada por el id de reep o, si no lo hay, por nombre y club | Opcional. Hay jugadores con dos fechas y fechas con solo el año. Transfermarkt no permite la descarga automática |
 | Contrato, valor de mercado | **Sin fuente** | Fuera de la ficha, que funciona sin ellos |
 | Ligas | Las cinco grandes | Solo esas: ni Segunda, ni RFEF, ni otras ligas (regla 2) |
@@ -82,6 +104,26 @@ La fecha de descarga de cualquier fila es `download.fetched_at`, por su `downloa
 - **Licencia:** `LICENSE.pdf` de ese commit, SHA-256 `a5462e69aeb71a39268b760b110c5c2190a2e0cee3015ba976f66bd71f6c2bb4` (el mismo con `certutil` sobre el fichero y con `git cat-file`). Es el *StatsBomb Public Data User Agreement*, «last updated 8 September 2023»: no redistribuir (1.2.1), sin uso comercial (1.2.2), el logo en lo que se publique (1.4). Comprobado el 3 dic 2026.
 - **Sin registro:** la cláusula 2.2 del acuerdo pide registrarse, pero el formulario ya no existe (comprobado el 30 nov 2026) y el README del repositorio no lo pide.
 
+## Base de datos local
+
+Los datos de StatsBomb no se redistribuyen (1.2.1): la base vive en un Postgres 18 en Docker, en esta máquina, con un volumen. La cadena de conexión, en `.env` (fuera del repo), como `ESCANER_DB_URL`.
+
+```
+docker run --detach --name escaner-db --restart unless-stopped --env POSTGRES_USER=escaner --env POSTGRES_DB=escaner --env POSTGRES_PASSWORD=<la de .env> --publish 127.0.0.1:5433:5432 --volume escaner_pgdata:/var/lib/postgresql postgres:18
+```
+
+Migraciones, en orden, con el `psql` del contenedor (en cmd, una por una):
+
+```
+docker exec -i escaner-db psql -U escaner -d escaner -v ON_ERROR_STOP=1 --single-transaction -f - < migrations 1_esquema.sql
+```
+
+Carga de StatsBomb (unos 5 minutos; se puede repetir, no duplica):
+
+```
+python -m escaner.ingesta_statsbomb
+```
+
 ## Tests
 
 ```
@@ -89,4 +131,4 @@ python -m pip install -e .[dev]
 python -m pytest
 ```
 
-Los tests del esquema, de la ingesta y del radar levantan un Postgres 18 de usar y tirar con Docker: hace falta Docker en marcha. Los de la caché y las descargas no salen a la red: todo lo de fuera son dobles y datos inventados.
+Los tests del esquema, de las ingestas y del radar levantan un Postgres 18 de usar y tirar con Docker: hace falta Docker en marcha. Los de la caché y las descargas no salen a la red: todo lo de fuera son dobles y datos inventados.

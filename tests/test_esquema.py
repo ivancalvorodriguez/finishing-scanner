@@ -88,8 +88,21 @@ def test_la_fuente_dice_lo_que_le_falta(db):
 
 def test_etiqueta_de_temporada(db):
     db.execute("INSERT INTO season (start_year) VALUES (2026), (2099)")
-    etiquetas = db.execute("SELECT label FROM season ORDER BY start_year").fetchall()
+    etiquetas = db.execute(
+        "SELECT label FROM season WHERE start_year IN (2026, 2099) ORDER BY start_year"
+    ).fetchall()
     assert etiquetas == [("2026/27",), ("2099/00",)]
+
+
+def test_la_0003_trae_la_2015_y_las_competiciones_de_statsbomb(db):
+    assert db.execute(
+        "SELECT label FROM season WHERE start_year = 2015"
+    ).fetchone() == ("2015/16",)
+    assert dict(
+        db.execute(
+            "SELECT understat_code, statsbomb_competition_id FROM league"
+        ).fetchall()
+    ) == {"EPL": 2, "La_liga": 11, "Bundesliga": 9, "Serie_A": 12, "Ligue_1": 7}
 
 
 def test_tiro_completo_con_su_procedencia(db, partido):

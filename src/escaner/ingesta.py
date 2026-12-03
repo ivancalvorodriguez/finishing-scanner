@@ -29,13 +29,16 @@ class Cargado:
     jugadores: int
 
 
-def registrar_descarga(conn: psycopg.Connection, entrada: Entrada) -> int:
+def registrar_descarga(
+    conn: psycopg.Connection, entrada: Entrada, fuente: int = FUENTE_UNDERSTAT
+) -> int:
+    """Id de `download` para esta entrada de la caché; la crea si no está."""
     fila = conn.execute(
         "INSERT INTO download (source_id, url, fetched_at, sha256, cache_key) "
         "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (url, sha256) DO NOTHING "
         "RETURNING id",
         (
-            FUENTE_UNDERSTAT,
+            fuente,
             entrada.url,
             entrada.descargado_en,
             entrada.sha256,

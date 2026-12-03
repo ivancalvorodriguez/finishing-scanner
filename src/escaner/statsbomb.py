@@ -37,6 +37,8 @@ from escaner.cache import Cache, PayloadInvalido, json_valido, raiz_por_defecto
 FUENTE = "statsbomb"
 REPO = "https://github.com/hudl/open-data"
 TEMPORADA = 27  # 2015/2016 en las cinco ligas
+# El commit clonado el 3 dic 2026: de él salen los `events` y `lineups` de la caché
+COMMIT_DATOS = "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb"
 
 # Liga → (commit del que sale su índice de partidos, o None para el clonado;
 #          partidos esperados). Decidido el 3 dic 2026.
