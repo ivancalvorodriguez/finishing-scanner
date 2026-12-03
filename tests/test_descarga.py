@@ -98,6 +98,8 @@ def test_agente_honesto(tmp_path):
         "https://www.transfermarkt.us/erling-haaland/profil/spieler/418560",
         "https://understat.com/league/EPL/2026",
         "https://api.sofascore.com/api/v1/event/1/shotmap",
+        "https://raw.githubusercontent.com/hudl/open-data/master/data/events/1.json",
+        "https://github.com/hudl/open-data/raw/master/data/events/1.json",
     ],
 )
 def test_fuentes_que_no_permiten_descargas_no_se_piden(tmp_path, url):
@@ -113,6 +115,16 @@ def test_transfermarkt_explica_por_que(tmp_path):
     with pytest.raises(FuenteNoPermitida, match="condiciones de uso"):
         descargador(tmp_path, Servidor({}), politicas=POLITICAS).obtener(
             "tm", "x", "https://www.transfermarkt.com/", json_valido
+        )
+
+
+def test_statsbomb_se_baja_con_git_no_fichero_a_fichero(tmp_path):
+    with pytest.raises(FuenteNoPermitida, match="clon"):
+        descargador(tmp_path, Servidor({}), politicas=POLITICAS).obtener(
+            "statsbomb",
+            "x",
+            "https://raw.githubusercontent.com/hudl/open-data/master/x.json",
+            json_valido,
         )
 
 
