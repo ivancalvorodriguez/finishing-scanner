@@ -14,6 +14,7 @@ En construcción. **Desde el 30 nov 2026, el escáner aprende de StatsBomb 2015/
 - `src/escaner/statsbomb.py`: StatsBomb 2015/16 de las cinco ligas, del clon de `git` a la caché (ver *StatsBomb 2015/16: de qué versión sale*).
 - `migrations/0003_statsbomb.sql`: el esquema `statsbomb`, con las vistas `player_season` (quién es delantero) y `model_shot` (lo que usa el modelo de xG).
 - `src/escaner/ingesta_statsbomb.py`: StatsBomb, de la caché a Postgres. **Cargados el 3 dic 2026 en la base local:** 1.823 partidos, 45.719 tiros (486 penaltis) y 50.579 apariciones.
+- `src/escaner/xg.py` y `modelo/xg_coef.csv`: el modelo de xG con lo que se apunta viendo la tele (ver *Modelo de xG*).
 
 La ingesta de Understat está probada contra un partido inventado (`tests/fixtures/understat/`), con la forma que Understat lleva años sirviendo. **La forma exacta de su API actual está sin comprobar**: cuando vuelva, se confirma con un partido real antes de cargar nada. La de StatsBomb, contra un partido inventado en su formato (`tests/fixtures/statsbomb/`), y después con los 1.823 partidos reales.
 
@@ -123,6 +124,20 @@ Carga de StatsBomb (unos 5 minutos; se puede repetir, no duplica):
 ```
 python -m escaner.ingesta_statsbomb
 ```
+
+## Modelo de xG
+
+Las fichas usan el xG de este modelo, no el de StatsBomb, porque los tiros actuales se apuntan a mano viendo la tele. Es una regresión logística, como la de la *Lesson 2* de Soccermatics, con lo que se puede apuntar desde la tele: distancia y ángulo, cabeza u otra parte del cuerpo (la referencia es el pie), de primeras, tipo de jugada (falta directa, después de un balón parado, contraataque; la referencia es el juego normal) y cómo llega el pase (pase atrás, al hueco, centro u otro; la referencia es sin pase). **No usa *freeze frames*:** desde la tele no se ve bien dónde están el portero y los defensas.
+
+`python -m escaner.xg` valida dejando fuera una liga cada vez y guarda en `modelo/xg_coef.csv` los coeficientes ajustados con las cinco: xG = 1 / (1 + e^(−Σ coef·variable)), con la distancia en yardas y el ángulo en radianes.
+
+**Validación (4 dic 2026, 45.233 tiros sin penalti, 4.338 goles):**
+
+- **Log loss:** 0,2626 el modelo y 0,2482 el de StatsBomb, un 6 % peor. Sin ninguna variable, el log loss sería 0,3160, así que el modelo consigue el 79 % de la mejora del de StatsBomb.
+- **xG total:** 4.342 para 4.338 goles. Por liga, la peor es la Premier: 989 de xG para 914 goles.
+- **Calibración:** buena hasta 0,5. Por encima, exagera: 0,65 de media para un 59 % de goles. Es justo donde StatsBomb ve al portero.
+
+**Qué le falta (regla 4):** el modelo aprende de la temporada 2015/16, de hace diez años, y se aplica a tiros de hoy apuntados a mano, con el error que eso trae.
 
 ## Tests
 
