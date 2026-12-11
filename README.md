@@ -15,6 +15,8 @@ En construcción. **Desde el 30 nov 2026, el escáner aprende de StatsBomb 2015/
 - `migrations/0003_statsbomb.sql`: el esquema `statsbomb`, con las vistas `player_season` (quién es delantero) y `model_shot` (lo que usa el modelo de xG).
 - `src/escaner/ingesta_statsbomb.py`: StatsBomb, de la caché a Postgres. **Cargados el 3 dic 2026 en la base local:** 1.823 partidos, 45.719 tiros (486 penaltis) y 50.579 apariciones.
 - `src/escaner/xg.py` y `modelo/xg_coef.csv`: el modelo de xG con lo que se apunta viendo la tele (ver *Modelo de xG*).
+- `src/escaner/finalizacion.py`: la finalización en bruto de los delanteros de la 2015/16, sin encoger: goles menos xG, xG por tiro y G ÷ xG, con el xG del escáner (con la liga del delantero fuera del ajuste) y el de StatsBomb lado a lado, y la dispersión que daría el puro azar. La tabla entera va a `<ESCANER_CACHE>/salidas/`, fuera del repo.
+- `datos/tiros_apuntados.csv` y `src/escaner/apuntados.py`: los tiros de partidos actuales apuntados a mano, una fila por tiro, y su xG con el modelo. Los códigos y las columnas, en `docs/chuleta-tiros.md`. Son observaciones propias: pueden ir al repo.
 
 La ingesta de Understat está probada contra un partido inventado (`tests/fixtures/understat/`), con la forma que Understat lleva años sirviendo. **La forma exacta de su API actual está sin comprobar**: cuando vuelva, se confirma con un partido real antes de cargar nada. La de StatsBomb, contra un partido inventado en su formato (`tests/fixtures/statsbomb/`), y después con los 1.823 partidos reales.
 
@@ -116,7 +118,9 @@ docker run --detach --name escaner-db --restart unless-stopped --env POSTGRES_US
 Migraciones, en orden, con el `psql` del contenedor (en cmd, una por una):
 
 ```
-docker exec -i escaner-db psql -U escaner -d escaner -v ON_ERROR_STOP=1 --single-transaction -f - < migrations 1_esquema.sql
+docker exec -i escaner-db psql -U escaner -d escaner -v ON_ERROR_STOP=1 --single-transaction -f - < migrations\0001_esquema.sql
+docker exec -i escaner-db psql -U escaner -d escaner -v ON_ERROR_STOP=1 --single-transaction -f - < migrations\0002_radar.sql
+docker exec -i escaner-db psql -U escaner -d escaner -v ON_ERROR_STOP=1 --single-transaction -f - < migrations\0003_statsbomb.sql
 ```
 
 Carga de StatsBomb (unos 5 minutos; se puede repetir, no duplica):
@@ -138,6 +142,8 @@ Las fichas usan el xG de este modelo, no el de StatsBomb, porque los tiros actua
 - **Calibración:** buena hasta 0,5. Por encima, exagera: 0,65 de media para un 59 % de goles. Es justo donde StatsBomb ve al portero.
 
 **Qué le falta (regla 4):** el modelo aprende de la temporada 2015/16, de hace diez años, y se aplica a tiros de hoy apuntados a mano, con el error que eso trae.
+
+**Para que valga con tiros apuntados**, hay que apuntarlos como StatsBomb: la jugada es cómo empezó la posesión, no lo último que pasó; de cabeza nunca es de primeras; y el saque de córner no es un centro. Todo, en `docs/chuleta-tiros.md`.
 
 ## Tests
 
