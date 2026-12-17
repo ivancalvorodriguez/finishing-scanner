@@ -41,6 +41,36 @@ def vuelta(jornada: pd.Series, ultima: pd.Series) -> pd.Series:
     return np.where(jornada <= ultima // 2, 1, 2)
 
 
+def cargar() -> pd.DataFrame:
+    """Los tiros de los delanteros, con su vuelta, el xG del escáner y el de StatsBomb.
+
+    El del escáner (`mio`), con la liga del delantero fuera del ajuste.
+    """
+    url = os.environ.get("ESCANER_DB_URL") or url_del_env()
+    with psycopg.connect(url) as conn:
+        cur = conn.execute(
+            "SELECT m.*, l.name AS liga FROM statsbomb.model_shot m "
+            "JOIN league l ON l.id = m.league_id"
+        )
+        todos = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
+        cur = conn.execute(CONSULTA)
+        t = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
+        cur = conn.execute(
+            "SELECT id AS match_id, match_week, "
+            "max(match_week) OVER (PARTITION BY league_id, season) AS ultima "
+            "FROM statsbomb.match"
+        )
+        jornadas = pd.DataFrame(
+            cur.fetchall(), columns=["match_id", "jornada", "ultima"]
+        )
+
+    todos["mio"] = xg_fuera_de_liga(todos)
+    t = t.merge(todos[["id", "mio"]], on="id").merge(jornadas, on="match_id")
+    t["sb"] = t.statsbomb_xg.astype(float)
+    t["vuelta"] = vuelta(t.jornada, t.ultima)
+    return t
+
+
 def por_vuelta(t: pd.DataFrame) -> pd.DataFrame:
     """Una fila por delantero y liga, con tiros, goles y xG de cada vuelta.
 
@@ -126,28 +156,7 @@ def _tramos() -> zip:
 
 
 def main() -> None:
-    url = os.environ.get("ESCANER_DB_URL") or url_del_env()
-    with psycopg.connect(url) as conn:
-        cur = conn.execute(
-            "SELECT m.*, l.name AS liga FROM statsbomb.model_shot m "
-            "JOIN league l ON l.id = m.league_id"
-        )
-        todos = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
-        cur = conn.execute(CONSULTA)
-        t = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
-        cur = conn.execute(
-            "SELECT id AS match_id, match_week, "
-            "max(match_week) OVER (PARTITION BY league_id, season) AS ultima "
-            "FROM statsbomb.match"
-        )
-        jornadas = pd.DataFrame(
-            cur.fetchall(), columns=["match_id", "jornada", "ultima"]
-        )
-
-    todos["mio"] = xg_fuera_de_liga(todos)
-    t = t.merge(todos[["id", "mio"]], on="id").merge(jornadas, on="match_id")
-    t["sb"] = t.statsbomb_xg.astype(float)
-    t["vuelta"] = vuelta(t.jornada, t.ultima)
+    t = cargar()
 
     # 1. Tiros por delantero, la temporada entera.
     n = t.groupby(["jugador", "liga"]).size()

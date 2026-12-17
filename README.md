@@ -1,5 +1,15 @@
 # escaner
 
+**Which forwards finish better than their chances, and how much of it is luck?** A finishing scanner for the big five leagues: no penalties, and always with the number of shots and the interval next to the name.
+
+[![First list: goals minus xG in each half of 2015/16](docs/img/first-list.png)](docs/first-list.md)
+
+**First list (2015/16):** at the halfway point, luck alone could explain every one of the 98 forwards. As a group, the top ten did stay above their xG, but three names carry almost all of it. [Read it, with its limits →](docs/first-list.md)
+
+*Data: Hudl Statsbomb open data. No data in this repository. The rest of this page is in Spanish.*
+
+---
+
 > ¿Quién está finalizando por encima o por debajo de lo esperable, y cuánto de eso es habilidad y cuánto es ruido? Delanteros de las cinco grandes ligas, sin penaltis, con los tiros y el intervalo siempre al lado.
 
 ## Estado
@@ -17,6 +27,7 @@ En construcción. **Desde el 30 nov 2026, el escáner aprende de StatsBomb 2015/
 - `src/escaner/xg.py` y `modelo/xg_coef.csv`: el modelo de xG con lo que se apunta viendo la tele (ver *Modelo de xG*).
 - `src/escaner/finalizacion.py`: la finalización en bruto de los delanteros de la 2015/16, sin encoger: goles menos xG, xG por tiro y G ÷ xG, con el xG del escáner (con la liga del delantero fuera del ajuste) y el de StatsBomb lado a lado, y la dispersión que daría el puro azar. La tabla entera va a `<ESCANER_CACHE>/salidas/`, fuera del repo.
 - `src/escaner/vueltas.py`: los tiros por delantero de la 2015/16 y la primera vuelta frente a la segunda: goles menos xG por tiro en cada una y su correlación, al lado de la que daría el puro azar y de la del xG por tiro. La vuelta sale de la jornada, no de la fecha. La tabla y tres gráficos (`src/escaner/graficos_vueltas.py`, con matplotlib), a `<ESCANER_CACHE>/salidas/`, fuera del repo.
+- `src/escaner/lista.py` y `docs/first-list.md`: la primera lista, en inglés. Los diez delanteros más por encima de su xG en la primera vuelta y los diez más por debajo, con 20 tiros o más en cada una, su intervalo y lo que hicieron en la segunda; y la calidad de tiro por situación. La figura (`src/escaner/graficos_lista.py`) lleva el logo de StatsBomb con `--logo`.
 - `datos/tiros_apuntados.csv` y `src/escaner/apuntados.py`: los tiros de partidos actuales apuntados a mano, una fila por tiro, y su xG con el modelo. Los códigos y las columnas, en `docs/chuleta-tiros.md`. Son observaciones propias: pueden ir al repo.
 
 La ingesta de Understat está probada contra un partido inventado (`tests/fixtures/understat/`), con la forma que Understat lleva años sirviendo. **La forma exacta de su API actual está sin comprobar**: cuando vuelva, se confirma con un partido real antes de cargar nada. La de StatsBomb, contra un partido inventado en su formato (`tests/fixtures/statsbomb/`), y después con los 1.823 partidos reales.
@@ -132,7 +143,7 @@ python -m escaner.ingesta_statsbomb
 
 ## Modelo de xG
 
-Las fichas usan el xG de este modelo, no el de StatsBomb, porque los tiros actuales se apuntan a mano viendo la tele. Es una regresión logística, como la de la *Lesson 2* de Soccermatics, con lo que se puede apuntar desde la tele: distancia y ángulo, cabeza u otra parte del cuerpo (la referencia es el pie), de primeras, tipo de jugada (falta directa, después de un balón parado, contraataque; la referencia es el juego normal) y cómo llega el pase (pase atrás, al hueco, centro u otro; la referencia es sin pase). **No usa *freeze frames*:** desde la tele no se ve bien dónde están el portero y los defensas.
+Las fichas usan el xG de este modelo, no el de StatsBomb, porque los tiros actuales se apuntan a mano viendo la tele. Es una regresión logística, como la de la *Lesson 2* de Soccermatics, con lo que se puede apuntar desde la tele: distancia y ángulo, cabeza u otra parte del cuerpo (la referencia es el pie), de primeras, tipo de jugada (falta directa, después de un balón parado, contraataque; la referencia es el juego normal) y cómo llega el pase (pase atrás, al hueco, centro u otro; la referencia es sin pase). **No usa *tracking* ni *freeze frames*:** no sabe dónde están el portero ni los defensas. En la tele el portero se ve muchas veces, pero no siempre, y apuntar a mano su posición y la de los defensas en cada tiro no sería fiable.
 
 `python -m escaner.xg` valida dejando fuera una liga cada vez y guarda en `modelo/xg_coef.csv` los coeficientes ajustados con las cinco: xG = 1 / (1 + e^(−Σ coef·variable)), con la distancia en yardas y el ángulo en radianes.
 
