@@ -4,7 +4,7 @@
 
 [![First list: goals minus xG in each half of 2015/16](docs/img/first-list.png)](docs/first-list.md)
 
-**First list (2015/16):** at the halfway point, luck alone could explain every one of the 98 forwards. As a group, the top ten did stay above their xG, but three names carry almost all of it. [Read it, with its limits →](docs/first-list.md)
+**First list (2015/16):** at the halfway point, luck alone could explain every one of the 98 forwards. As a group, the top ten did stay above their xG, but three names carry almost all of it. [Read it, with its limits →](docs/first-list.md) · [En español](docs/first-list_es.md)
 
 *Data: Hudl Statsbomb open data. No data in this repository. The rest of this page is in Spanish.*
 

@@ -13,7 +13,7 @@ Además, la calidad de tiro: por situación de la jugada y por delantero.
 
 Uso: `python -m escaner.lista [--logo fichero.png]`, con la base en `ESCANER_DB_URL`
 (o en el `.env`). La lista completa va a `<ESCANER_CACHE>/salidas/`, fuera del repo;
-la figura, en inglés, a `docs/img/first-list.png`. Sin `--logo` avisa: lo que se
+las figuras, en inglés y en español, a `docs/img/`. Sin `--logo` avisa: lo que se
 publica lleva el logo de StatsBomb (cláusula 1.4 de su acuerdo).
 """
 
@@ -35,7 +35,8 @@ MINIMO = 20
 CUANTOS = 10
 METROS = 0.9144  # una yarda
 LEJOS = 25  # metros
-FIGURA = Path(__file__).resolve().parents[2] / "docs" / "img" / "first-list.png"
+IMAGENES = Path(__file__).resolve().parents[2] / "docs" / "img"
+FIGURAS = {"en": "first-list.png", "es": "first-list_es.png"}
 
 
 def _cola(k: int, media: float) -> float:
@@ -218,9 +219,10 @@ def main() -> None:
     salida.parent.mkdir(parents=True, exist_ok=True)
     s.to_csv(salida, index=False, float_format="%.4f", encoding="utf-8")
     print(f"\nLa lista completa, en {salida} (fuera del repo).")
-    print(f"Figura: {dibujar(arriba, abajo, FIGURA, logo)}")
+    for idioma, f in FIGURAS.items():
+        print(f"Figura: {dibujar(arriba, abajo, IMAGENES / f, logo, idioma)}")
     if not logo:
-        print("OJO: la figura va sin el logo de StatsBomb. No la publiques así.")
+        print("OJO: las figuras van sin el logo de StatsBomb. No las publiques así.")
 
 
 if __name__ == "__main__":

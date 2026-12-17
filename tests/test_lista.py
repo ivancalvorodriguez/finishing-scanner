@@ -123,3 +123,5 @@ def test_dibujar_con_y_sin_logo(tmp_path):
     sin = dibujar(s.head(1), s.tail(1), tmp_path / "sin.png", None).read_bytes()
     con = dibujar(s.head(1), s.tail(1), tmp_path / "sub" / "con.png", logo)
     assert con.is_file() and con.read_bytes() != sin
+    es = dibujar(s.head(1), s.tail(1), tmp_path / "es.png", None, "es")
+    assert es.read_bytes() != sin
