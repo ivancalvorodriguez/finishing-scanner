@@ -6,6 +6,7 @@
 
 - **Sí:** cualquier intento de marcar, también el bloqueado. Tras un bloqueo, un rechace o un palo, mira si hay otro tiro: cada remate, su fila.
 - **No:** un centro que entra sin querer, un gol en propia puerta (StatsBomb no los cuenta como tiro) ni los **penaltis**, que van con un palote abajo de la hoja (regla 2).
+- **Tiro o pase, decide la intención, no cómo salió el balón.** Un remate mordido que acaba en un compañero, aunque en la práctica haga de pase, es tiro de quien remató. El punto es donde golpeó él; el resultado, `Fu` si lo primero que toca es el compañero (`Pa` o `Bl` si antes lo toca el portero o un defensa), porque el gol, si llega, es del otro. En la nota, quién acabó la jugada. Es la otra cara del centro que entra sin querer, que no es tiro. Si no distingues la intención, decide al comprobar con Sofascore y escribe en la nota que dudaste. Caso del 12 dic 2026: Raphinha, de cabeza, en el 15' del Málaga - Barça, acabó en gol de Fermín y se había apuntado como pase.
 
 ## Cada campo
 
@@ -76,7 +77,9 @@ fecha,competicion,local,visitante,fuente,parte,minuto,equipo,jugador,lateral_m,f
 2026-12-05,LaLiga,Local FC,Visitante CF,directo,1,27,Visitante CF,Delantero Uno,-6,14,PD,S,J,H/Sin,Pa,,rechace del portero
 ```
 
-`python -m escaner.apuntados` lo comprueba (dice la línea de cada error) y da por jugador los tiros, los goles, el xG y cuántos tiros llevan dudas, campos en blanco o se apuntaron tarde. Las dudas promedian: el xG de `H/Sin` es la media del de `H` y el de `Sin`.
+En el propio CSV, debajo de la cabecera, van esta fila y lo que va en cada columna como comentarios: las líneas que empiezan por `#` no cuentan.
+
+`python -m escaner.apuntados` lo comprueba (dice la línea de cada error) y da por jugador los tiros, los goles, el xG y cuántos tiros llevan dudas, campos en blanco o se apuntaron tarde. Las dudas promedian: el xG de `H/Sin` es la media del de `H` y el de `Sin`. Con `--fecha AAAA-MM-DD`, en lugar del resumen, el xG de cada tiro de los partidos de ese día, para el test del ojo tiro a tiro.
 
 **Del punto al modelo:** los metros pasan a yardas sin estirar el campo (`x = 120 − fondo_m / 0,9144`, `y = 40 + lateral_m / 0,9144`), porque en StatsBomb las líneas del área están en sus medidas reales (18, 12 y 6 yardas) y casi todos los tiros caen cerca de ellas: solo el 1,4 % sale de más de 35 m.
 

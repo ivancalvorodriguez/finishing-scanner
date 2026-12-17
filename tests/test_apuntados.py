@@ -122,3 +122,51 @@ def test_solo_resumenes(tmp_path, capsys):
     )
     assert main([str(ruta)]) == 0
     assert "sin tiros en directo todavía" in capsys.readouterr().out
+
+
+def test_comentarios_y_lineas_en_blanco_no_cuentan(tmp_path):
+    ruta = tmp_path / "tiros.csv"
+    lineas = [
+        CABECERA,
+        "# ejemplo: " + FILA.format("-6,14,PD,S,J,H/Sin,Pa,,rechace"),
+        "",
+        FILA.format("-3,9,PI,S,Cr,Ce,G,,"),
+        FILA.format("-3,9,PI,S,Cr,Ce,X,,"),
+    ]
+    ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    # la fila mala es la quinta del fichero, aunque sea la segunda que se lee
+    with pytest.raises(CSVMal, match="línea 5: resultado"):
+        leer(ruta)
+    ruta.write_text("\n".join(lineas[:-1]) + "\n", encoding="utf-8")
+    assert len(leer(ruta)) == 1
+
+
+def test_tiro_a_tiro_de_un_dia(tmp_path, capsys):
+    otro_dia = FILA.replace("2026-12-05", "2026-12-06")
+    ruta = tmp_path / "tiros.csv"
+    lineas = [
+        CABECERA,
+        FILA.replace(",1,12,", ",2,70,").format("0,12,PD,N,J,H,Fu,,"),
+        FILA.format("3,9,PI,S,J,Ce,G,,"),
+        FILA.replace(",1,12,", ",1,30,").format("0,20,PD,N,J,H/Sin,Pa,,"),
+        otro_dia.format("0,6,PD,S,Co,At,G,,"),
+    ]
+    ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    assert main([str(ruta), "--fecha", "2026-12-05"]) == 0
+    salida = capsys.readouterr().out
+    assert "Local FC - Visitante CF · 2026-12-05" in salida
+    filas = [f.split() for f in salida.splitlines() if f.startswith("Delantero Uno")]
+    # los tres tiros del día, en el orden del partido; el del 6 no sale
+    assert [(f[2], f[3]) for f in filas] == [("1", "12"), ("1", "30"), ("2", "70")]
+    assert filas[1][-1] == "dudas"
+    t = leer(ruta)
+    esperado = xg(t[t.fecha == "2026-12-05"]).sort_values().round(2)
+    vistos = sorted(float(f[9]) for f in filas)
+    assert vistos == pytest.approx(list(esperado), abs=0.005)
+    assert "Delantero Uno: 3 tiros, 1 goles" in salida
+
+
+def test_tiro_a_tiro_sin_tiros_ese_dia(tmp_path, capsys):
+    ruta = escribir(tmp_path, "0,12,PD,N,J,H,G,,")
+    assert main([str(ruta), "--fecha", "2026-12-20"]) == 0
+    assert "Sin tiros en directo del 2026-12-20." in capsys.readouterr().out

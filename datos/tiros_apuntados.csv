@@ -1,1 +1,13 @@
 fecha,competicion,local,visitante,fuente,parte,minuto,equipo,jugador,lateral_m,fondo_m,cuerpo,primera,jugada,pase,resultado,tarde,nota
+# Las líneas que empiezan por # no cuentan. Guía completa: docs/chuleta-tiros.md. Una fila por tiro de tus delanteros (sin penaltis), solo de partidos vistos enteros.
+# Qué va en cada columna (en el mismo orden):
+# fecha AAAA-MM-DD,liga o copa,equipo local,equipo visitante,directo (o resumen solo para probar la hoja),parte 1-2 (3-4 prórroga),minuto del reloj de la tele,equipo que tira,jugador (siempre escrito igual),metros desde el eje del campo (negativo = izquierda del que ataca),metros desde la línea de fondo,PD PI Ca O,S N,J Co Cr Fa Fd Ba O,Ce H At Ot Sin,G Pa Fu Bl Po,S o en blanco,nota libre sin comas
+# Dudas entre dos códigos: con barra (H/Sin). No lo viste: en blanco. El resultado siempre con un solo código.
+# Ejemplo inventado (copia la línea sin el # y cambia los datos):
+# 2026-12-05,LaLiga,Local FC,Visitante CF,directo,1,27,Visitante CF,Delantero Uno,-6,14,PD,S,J,H/Sin,Pa,,rechace del portero
+2026-12-13,liga,Real Madrid,Osasuna,directo,1,13,Osasuna,Budimir,9,8,PD,S,Co,Ce,Fu,,
+2026-12-13,liga,Real Madrid,Osasuna,directo,1,45,Osasuna,Budimir,-1,16,PI,N,J,Ce,Fu,,
+2026-12-13,liga,Real Madrid,Osasuna,directo,1,14,Real Madrid,Mbappe,6,14,PD,S,Co,At,Fu,,
+2026-12-13,liga,Real Madrid,Osasuna,directo,2,72,Real Madrid,Mbappe,-8,11,PD,N,J,H,Pa,,
+2026-12-13,liga,Deportivo,Athletic,directo,1,9,Deportivo,Aubameyang,8,5,PD,S,O,H,Fu,,
+2026-12-12,liga,Malaga,Barcelona,directo,1,15,Barcelona,Raphinha,-1,11,Ca,N,J,Ce,Fu,,remate mordido que acaba en gol de Fermín - lo apunté como pase

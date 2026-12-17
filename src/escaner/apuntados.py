@@ -19,10 +19,13 @@ enseña todos los goles y solo parte de los fallos, así que el G - xG saldría 
 (decidido el 10 dic 2026). Los de resúmenes se pueden guardar como prueba de la hoja,
 pero el resumen los deja fuera.
 
-Uso: `python -m escaner.apuntados [CSV]`.
+Uso: `python -m escaner.apuntados [CSV]`. Con `--fecha AAAA-MM-DD`, en lugar del
+resumen por jugador, el xG de cada tiro de los partidos de ese día: es lo que compara
+el test del ojo, tiro a tiro, con la probabilidad que apuntaste antes de calcular.
 """
 
 import argparse
+import io
 import itertools
 from pathlib import Path
 
@@ -90,13 +93,25 @@ class CSVMal(ValueError):
 
 
 def leer(ruta: Path = CSV) -> pd.DataFrame:
-    """El CSV, comprobado. Los errores dicen la línea del fichero."""
-    t = pd.read_csv(ruta, dtype=str, keep_default_na=False, encoding="utf-8")
+    """El CSV, comprobado. Los errores dicen la línea del fichero.
+
+    Las líneas que empiezan por `#` son comentarios (la fila de ejemplo) y, como las
+    líneas en blanco, no cuentan; los números de línea de los errores siguen siendo
+    los del fichero.
+    """
+    utiles = [
+        (n, linea)
+        for n, linea in enumerate(ruta.read_text(encoding="utf-8-sig").splitlines(), 1)
+        if linea.strip() and not linea.lstrip().startswith("#")
+    ]
+    texto = "\n".join(linea for _, linea in utiles) + "\n"
+    t = pd.read_csv(io.StringIO(texto), dtype=str, keep_default_na=False)
     if list(t.columns) != COLUMNAS:
         raise CSVMal(f"Las columnas tienen que ser, en orden: {','.join(COLUMNAS)}")
+    numero = [n for n, _ in utiles[1:]]
     errores = []
     for i, f in t.iterrows():
-        linea = i + 2
+        linea = numero[i]
         for col in ("fecha", "local", "visitante", "equipo", "jugador"):
             if not f[col].strip():
                 errores.append(f"línea {linea}: falta {col}")
@@ -177,9 +192,48 @@ def xg(t: pd.DataFrame, coef: Path = COEF) -> pd.Series:
     return c.groupby("tiro").xg.sum().reindex(t.index)
 
 
+def tiro_a_tiro(t: pd.DataFrame, fecha: str) -> int:
+    """El xG de cada tiro de los partidos de un día, en el orden del partido."""
+    d = t[t.fecha == fecha]
+    if d.empty:
+        print(f"Sin tiros en directo del {fecha}.")
+        return 0
+    d = d.assign(partido=d.local + " - " + d.visitante).sort_values(
+        ["partido", "jugador", "parte", "minuto"]
+    )
+    d["marca"] = np.select([d.dudas, d.incompleto], ["dudas", "incompleto"], default="")
+    columnas = [
+        "jugador",
+        "parte",
+        "minuto",
+        "cuerpo",
+        "primera",
+        "jugada",
+        "pase",
+        "resultado",
+        "xg",
+        "marca",
+    ]
+    for partido, p in d.groupby("partido", sort=False):
+        print(f"{partido} · {fecha}")
+        print(p[columnas].to_string(index=False, float_format="{:.2f}".format))
+        for jugador, j in p.groupby("jugador"):
+            print(
+                f"  {jugador}: {len(j)} tiros, {j.gol.sum()} goles "
+                f"y {j.xg.sum():.2f} de xG"
+            )
+        print()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="xG de los tiros apuntados a mano.")
     p.add_argument("csv", nargs="?", type=Path, default=CSV)
+    p.add_argument(
+        "--fecha",
+        metavar="AAAA-MM-DD",
+        help="el xG de cada tiro de los partidos de ese día, en lugar del resumen",
+    )
     a = p.parse_args(argv)
     t = leer(a.csv)
     pruebas = int((t.fuente == "resumen").sum())
@@ -197,6 +251,8 @@ def main(argv: list[str] | None = None) -> int:
     t["gol"] = (t.resultado == "G").astype(int)
     t["dudas"] = t[list(OPCIONES)].apply(lambda f: any("/" in v for v in f), axis=1)
     t["incompleto"] = t[list(OPCIONES)].eq("").any(axis=1)
+    if a.fecha:
+        return tiro_a_tiro(t, a.fecha)
     r = t.groupby("jugador").agg(
         partidos=("fecha", "nunique"),
         tiros=("gol", "size"),
